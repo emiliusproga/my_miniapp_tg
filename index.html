@@ -181,6 +181,56 @@
   <div id="goalBox"></div>
 </div>
 
+
+<!-- ===== JOB ===== -->
+<div id="pJob" class="page">
+  <h1>Job</h1>
+
+  <h2 style="margin-top:12px">Ставка</h2>
+  <div class="card">
+    <label>Ставка, $ в час</label>
+    <div class="add" style="margin-top:0">
+      <input type="number" id="jRate" inputmode="decimal" step="0.01" min="0" placeholder="Например, 15">
+      <button id="jRateSave">Сохранить</button>
+    </div>
+    <p id="jRateInfo" class="hint" style="margin:8px 0 0"></p>
+    <button id="jRateAll" class="secondary full" style="margin-top:8px;padding:8px;font-size:14px">Пересчитать все записи по этой ставке</button>
+  </div>
+
+  <h2>Добавить смену</h2>
+  <div class="card">
+    <div style="margin-bottom:10px"><label>Дата</label><input type="date" id="jDate"></div>
+    <div class="row" style="margin-bottom:10px">
+      <div><label>Начало</label><input type="time" id="jStart"></div>
+      <div><label>Конец</label><input type="time" id="jEnd"></div>
+    </div>
+    <div class="row" style="margin-bottom:12px">
+      <div><label>Перерыв, мин (неоплач.)</label><input type="number" id="jBreak" inputmode="numeric" min="0" placeholder="0"></div>
+      <div><label>Типсы за дату, $</label><input type="number" id="jTips" inputmode="decimal" step="0.01" min="0" placeholder="0"></div>
+    </div>
+    <button id="jSave" class="full">Сохранить</button>
+    <p id="jMsg" class="hint" style="margin:8px 0 0"></p>
+  </div>
+
+  <h2>Расчёт дохода</h2>
+  <div class="seg">
+    <button id="jvWeek">Неделя</button>
+    <button id="jvMonth" class="secondary">Месяц</button>
+  </div>
+  <div class="row" style="align-items:center;margin-bottom:10px">
+    <button id="jPrev" class="secondary" style="flex:0 0 52px">◀</button>
+    <b id="jLabel" style="text-align:center"></b>
+    <button id="jNext" class="secondary" style="flex:0 0 52px">▶</button>
+  </div>
+  <div id="jStats" class="grid2" style="margin-bottom:8px"></div>
+  <p id="jAvg" class="hint" style="margin:0 0 12px"></p>
+  <div class="card"><div id="jChart"></div></div>
+  <p class="hint">Расчёт предварительный: до налогов и удержаний.</p>
+
+  <h2>История периода</h2>
+  <div id="jHist"></div>
+</div>
+  
 <!-- ===== ОКНО ПОЗДРАВЛЕНИЯ ===== -->
 <div id="congrats" class="modal">
   <div id="confettiBox" style="position:absolute;inset:0;pointer-events:none"></div>
@@ -197,18 +247,19 @@
   <button data-page="pHome" class="active"><span>🏠</span>Главная</button>
   <button data-page="pTasks"><span>✅</span>Дела</button>
   <button data-page="pSleep"><span>😴</span>Сон</button>
-  <button data-page="pWork"><span>💪</span>Тренировки</button>
+  <button data-page="pWork"><span>💪</span>Спорт</button>
   <button data-page="pGoals"><span>🎯</span>Цели</button>
+  <button data-page="pJob"><span>💼</span>Job</button>
 </nav>
-
 <!-- Порядок подключения важен. После правки файла меняйте число ?v= -->
 <script src="js/config.js?v=9"></script>
-<script src="js/core.js?v=9"></script>
-<script src="js/home.js?v=9"></script>
+<script src="js/core.js?v=11"></script>
+<script src="js/home.js?v=11"></script>
 <script src="js/tasks.js?v=9"></script>
 <script src="js/sleep.js?v=9"></script>
 <script src="js/workouts.js?v=9"></script>
 <script src="js/goals.js?v=9"></script>
+<script src="js/job.js?v=11"></script>
 <script src="js/app.js?v=9"></script>
 </body>
 </html>
