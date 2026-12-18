@@ -91,9 +91,11 @@ function renderJob() {
 
   const box = $("jHist"); box.innerHTML = "";
   const have = dates.filter((d) => jobDay(d)).reverse();
+    $("jHistTitle").textContent = "История периода (" + have.length + ")";
   if (!have.length) box.innerHTML = '<div class="empty">В этом периоде записей нет.</div>';
   have.forEach((d) => {
     const day = jobDay(d), c = dayCalc(day), card = h("div", "card");
+    card.style.background = "var(--tg-theme-bg-color,#fff)";
     const head = h("div"); head.style.cssText = "display:flex;align-items:center;gap:8px";
     const delDay = h("button", "del", "✕");
     delDay.onclick = () => confirmDel(() => { jobSetDay(d, null); haptic("medium"); renderJob(); });
@@ -107,6 +109,7 @@ function renderJob() {
         const nd = { t: day.t || 0, h: day.h.filter((_, j) => j !== i) };
         jobSetDay(d, nd); haptic("medium"); renderJob();
       });
+      chip.style.background = "var(--tg-theme-secondary-bg-color,#f4f4f5)";
       chip.append(x); card.append(chip);
     });
     const sum = h("div", "hint", "Зарплата: " + usd(c.wages) + " · Типсы: " + usd(c.tips));
