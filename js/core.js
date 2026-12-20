@@ -41,8 +41,8 @@ const COLS = {
   tasks: ["t_", "tasks_v1"], sleeps: ["s_", "sleep_v1"], pushups: ["p_", "push_v1"],
   gym: ["g_", "gym_v1"], goals: ["q_", "goals_v1"], job: ["j_", "job_v1"], habits: ["h_", "habits_v1"],
 };
-const isArr = (c) => c === "tasks" || c === "goals";
-const D = { tasks: [], sleeps: {}, pushups: {}, gym: {}, goals: [], job: {} };
+const isArr = (c) => c === "tasks" || c === "goals" || c === "habits";
+const D = { tasks: [], sleeps: {}, pushups: {}, gym: {}, goals: [], job: {}, habits: [] };
 const isEmpty = (v) => (Array.isArray(v) ? !v.length : !Object.keys(v).length);
 
 function lsGet(k, def) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? def : v; } catch (e) { return def; } }
@@ -107,7 +107,7 @@ const App = {
   show(name) { const m = this.modules[name]; if (m && m.onShow) { try { m.onShow(); } catch (e) { console.error(name, e); } } },
   renderAll() { Object.keys(this.modules).forEach((n) => this.render(n)); },
 };
-const PAGE_MODULE = { pHome: "home", pTasks: "tasks", pSleep: "sleep", pWork: "work", pGoals: "goals", pJob: "job" };
+const PAGE_MODULE = { pHome: "home", pTasks: "tasks", pSleep: "sleep", pWork: "work", pGoals: "goals", pJob: "job", pHabits: "habits" };
 
 // ---------- Навигация ----------
 function showPage(id) {
