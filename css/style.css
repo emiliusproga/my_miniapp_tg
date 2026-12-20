@@ -87,3 +87,35 @@ input[type=date], input[type=time] {
 input[type=date]::-webkit-date-and-time-value { text-align: left; min-height: 1.2em; }
 input[type=date]::-webkit-datetime-edit, input[type=time]::-webkit-datetime-edit { padding: 0; }
 .row > div { min-width: 0; }
+
+
+/* ===== Привычки ===== */
+.habit { padding: 12px 14px; }
+.hicon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+         font-size: 24px; flex: 0 0 auto; background: rgba(128,128,128,.15); }
+.hcheck { width: 46px; height: 46px; border-radius: 50%; padding: 0; font-size: 24px; line-height: 1; flex: 0 0 auto;
+          background: transparent; border: 3px solid var(--c, #3390ec); color: #fff; }
+.hcheck.on { background: var(--c, #3390ec); }
+.hweek { display: flex; justify-content: space-between; margin-top: 12px; }
+.hd { text-align: center; }
+.hdot { width: 30px; height: 30px; border-radius: 50%; margin: 0 auto 3px; display: flex; align-items: center;
+        justify-content: center; font-size: 15px; color: #fff; border: 2px solid transparent; }
+.hdot.on { background: var(--c, #3390ec); }
+.hdot.miss { border-color: rgba(217,83,79,.75); }
+.hdot.today { border-color: var(--c, #3390ec); }
+.hdot.off { background: rgba(128,128,128,.12); }
+.hl { font-size: 10px; color: var(--tg-theme-hint-color, #888); text-align: center; }
+.hpick { padding: 8px 10px; font-size: 20px; margin: 0 6px 6px 0; background: var(--tg-theme-bg-color, #fff); border: 2px solid transparent; }
+.hpick.sel { border-color: var(--tg-theme-button-color, #3390ec); }
+.hsw { width: 34px; height: 34px; padding: 0; border-radius: 50%; margin: 0 8px 8px 0; border: 3px solid transparent; }
+.hsw.sel { border-color: var(--tg-theme-text-color, #000); }
+.hdays { display: flex; gap: 6px; margin-bottom: 8px; }
+.hdays button { flex: 1; padding: 10px 0; font-size: 14px; }
+.hchip { padding: 8px 12px; font-size: 14px; margin: 0 6px 6px 0; }
+.hday { display: inline-block; padding: 3px 9px; margin: 0 4px 4px 0; border-radius: 10px; font-size: 12px; background: rgba(128,128,128,.15); }
+.hday.on { background: var(--c, #3390ec); color: #fff; }
+.hheat { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.hcell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 12px; }
+.hwbars { display: flex; align-items: flex-end; gap: 8px; height: 110px; }
+.hwb { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+.hwb .b { border-radius: 6px 6px 0 0; min-height: 3px; }
