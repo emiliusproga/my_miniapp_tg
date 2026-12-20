@@ -49,11 +49,11 @@ function renderHome() {
     return r + "</div>";
   });
 
-    s += sec(() => {
-    const left = D.tasks.filter((t) => !t.done), td = tasksToday();
-    return '<div class="card link" data-go="pTasks"><b>✅ Дела</b><div>' +
-      (D.tasks.length ? "На сегодня: " + td.length + " · всего осталось: " + left.length : "Задач пока нет") + "</div>" +
-      td.slice(0, 3).map((t) => '<div class="hint">• ' + prioIcon(t) + esc(t.text) + "</div>").join("") + "</div>";
+  s += sec(() => {
+    const t = habitsToday();
+    return '<div class="card link" data-go="pHabits"><b>🔁 Привычки</b><div>' +
+      (t.total ? "Сегодня: " + t.done + " из " + t.total : "На сегодня привычек нет") + "</div>" +
+      (t.total ? '<div class="bar-bg"><div class="bar-fg" style="width:' + Math.round((t.done / t.total) * 100) + '%"></div></div>' : "") + "</div>";
   });
 
   s += sec(() => {
