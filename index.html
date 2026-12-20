@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Мой помощник</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="css/style.css?v=9">
+<link rel="stylesheet" href="css/style.css?v=13">
 </head>
 <body>
 
@@ -182,6 +182,21 @@
 </div>
 
 
+<!-- ===== ПРИВЫЧКИ ===== -->
+<div id="pHabits" class="page">
+  <div class="row" style="align-items:center;margin-bottom:12px">
+    <h1 style="margin:0">Привычки</h1>
+    <button id="hNew" style="flex:0 0 auto;padding:10px 14px;font-size:15px">+ Новая</button>
+  </div>
+  <div id="hForm" style="display:none"></div>
+  <div class="seg" id="hViews">
+    <button data-view="today">Сегодня</button>
+    <button data-view="all" class="secondary">Все</button>
+    <button data-view="report" class="secondary">Отчёт</button>
+  </div>
+  <div id="hBody"></div>
+</div>
+  
 <!-- ===== JOB ===== -->
 <div id="pJob" class="page">
   <h1>Job</h1>
@@ -247,7 +262,7 @@
 
 <nav class="nav">
   <button data-page="pHome" class="active"><span>🏠</span>Главная</button>
-  <button data-page="pTasks"><span>✅</span>Дела</button>
+  <button data-page="pHabits"><span>🔁</span>Привычки</button>
   <button data-page="pSleep"><span>😴</span>Сон</button>
   <button data-page="pWork"><span>💪</span>Спорт</button>
   <button data-page="pGoals"><span>🎯</span>Цели</button>
@@ -255,13 +270,14 @@
 </nav>
 <!-- Порядок подключения важен. После правки файла меняйте число ?v= -->
 <script src="js/config.js?v=9"></script>
-<script src="js/core.js?v=11"></script>
-<script src="js/home.js?v=11"></script>
+<script src="js/core.js?v=13"></script>
+<script src="js/home.js?v=13"></script>
 <script src="js/tasks.js?v=9"></script>
 <script src="js/sleep.js?v=9"></script>
 <script src="js/workouts.js?v=9"></script>
 <script src="js/goals.js?v=9"></script>
 <script src="js/job.js?v=11"></script>
+<script src="js/habits.js?v=13"></script>
 <script src="js/app.js?v=9"></script>
 </body>
 </html>
