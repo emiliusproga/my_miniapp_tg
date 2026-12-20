@@ -39,7 +39,7 @@ function confirmDel(cb) {
 // ---------- Хранилище ----------
 const COLS = {
   tasks: ["t_", "tasks_v1"], sleeps: ["s_", "sleep_v1"], pushups: ["p_", "push_v1"],
-  gym: ["g_", "gym_v1"], goals: ["q_", "goals_v1"], job: ["j_", "job_v1"],
+  gym: ["g_", "gym_v1"], goals: ["q_", "goals_v1"], job: ["j_", "job_v1"], habits: ["h_", "habits_v1"],
 };
 const isArr = (c) => c === "tasks" || c === "goals";
 const D = { tasks: [], sleeps: {}, pushups: {}, gym: {}, goals: [], job: {} };
