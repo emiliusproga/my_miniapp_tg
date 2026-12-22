@@ -119,3 +119,13 @@ input[type=date]::-webkit-datetime-edit, input[type=time]::-webkit-datetime-edit
 .hwbars { display: flex; align-items: flex-end; gap: 8px; height: 110px; }
 .hwb { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
 .hwb .b { border-radius: 6px 6px 0 0; min-height: 3px; }
+
+
+/* ===== Кнопки «Выполнил / Проиграл» ===== */
+.hact { display: flex; gap: 10px; margin-top: 12px; }
+.hact button { flex: 1; padding: 12px 0; font-size: 15px; font-weight: 600; background: transparent; }
+.hok { border: 2px solid var(--c, #3390ec); color: var(--c, #3390ec); }
+.hok.on { background: var(--c, #3390ec); color: #fff; }
+.hbad { border: 2px solid #ff3b30; color: #ff3b30; }
+.hbad.on { background: #ff3b30; color: #fff; }
+.hdot.lost { background: #ff3b30; border-color: #ff3b30; }
