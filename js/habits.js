@@ -1,5 +1,6 @@
 // ===== habits.js: привычки =====
-// Хранение: одна запись h_<id> на привычку. Отметки: log["ГГГГ-ММ"] = битовая маска дней месяца.
+// Хранение: одна запись h_<id> на привычку.
+// Отметки: log["ГГГГ-ММ"] = маска выполненных дней, lost["ГГГГ-ММ"] = маска дней «проиграл».
 const H_EMOJI = ["💧", "🏃", "📚", "🧘", "💪", "😴", "🥗", "🚭", "✍️", "🧠", "🦷", "🎯"];
 const H_COLORS = ["#3390ec", "#34c759", "#ff9500", "#ff3b30", "#af52de", "#00bcd4"];
 const H_ORDER = [1, 2, 3, 4, 5, 6, 0]; // Пн..Вс (значения JS getDay)
@@ -28,11 +29,17 @@ const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00") - new Date(a
 // ---------- Отметки и расписание ----------
 const hBit = (d) => 1 << (parseInt(d.slice(8), 10) - 1);
 const hDone = (hb, d) => !!(((hb.log || {})[d.slice(0, 7)] || 0) & hBit(d));
-function hToggle(hb, d) {
-  hb.log = hb.log || {};
-  const k = d.slice(0, 7);
-  hb.log[k] = (hb.log[k] || 0) ^ hBit(d);
+const hLost = (hb, d) => !!(((hb.lost || {})[d.slice(0, 7)] || 0) & hBit(d));
+const hState = (hb, d) => (hDone(hb, d) ? "done" : hLost(hb, d) ? "lost" : "");
+function hSet(hb, d, state) { // state: "done" | "lost" | ""
+  hb.log = hb.log || {}; hb.lost = hb.lost || {};
+  const k = d.slice(0, 7), b = hBit(d);
+  hb.log[k] = (hb.log[k] || 0) & ~b;
+  hb.lost[k] = (hb.lost[k] || 0) & ~b;
+  if (state === "done") hb.log[k] |= b;
+  if (state === "lost") hb.lost[k] |= b;
   if (!hb.log[k]) delete hb.log[k];
+  if (!hb.lost[k]) delete hb.lost[k];
   put("habits", hb);
 }
 const hSched = (hb, d) => d >= hb.start && (!hb.end || d <= hb.end) && hb.days.includes(hWd(d));
@@ -44,17 +51,18 @@ function hStatus(hb) {
 }
 
 // ---------- Статистика ----------
-function hStats(hb, from, to) { // сегодняшний невыполненный день не считается пропуском
+function hStats(hb, from, to) { // сегодняшний неотмеченный день ещё не считается пропуском; «проиграл» считается сразу
   const t = today(), a = from > hb.start ? from : hb.start;
-  let b = to < t ? to : t, s = 0, dn = 0;
+  let b = to < t ? to : t, s = 0, dn = 0, l = 0;
   if (hb.end && hb.end < b) b = hb.end;
   for (let d = a; d <= b; d = hAdd(d, 1)) {
     if (!hb.days.includes(hWd(d))) continue;
-    const done = hDone(hb, d);
-    if (d === t && !done) continue;
-    s++; if (done) dn++;
+    if (hDone(hb, d)) { s++; dn++; continue; }
+    if (hLost(hb, d)) { s++; l++; continue; }
+    if (d === t) continue;
+    s++;
   }
-  return { s: s, d: dn, pct: s ? Math.round((dn / s) * 100) : null };
+  return { s: s, d: dn, l: l, pct: s ? Math.round((dn / s) * 100) : null };
 }
 function hStreak(hb) {
   const t = today();
@@ -62,6 +70,7 @@ function hStreak(hb) {
   for (let d = t, i = 0; d >= hb.start && i < 800; d = hAdd(d, -1), i++) {
     if (!hSched(hb, d)) continue;
     if (hDone(hb, d)) n++;
+    else if (hLost(hb, d)) break;
     else if (d === t) continue;
     else break;
   }
@@ -73,7 +82,7 @@ function hBest(hb) {
   for (let d = hb.start; d <= last; d = hAdd(d, 1)) {
     if (!hb.days.includes(hWd(d))) continue;
     if (hDone(hb, d)) { run++; if (run > best) best = run; }
-    else if (d !== t) run = 0;
+    else if (hLost(hb, d) || d !== t) run = 0;
   }
   return best;
 }
@@ -83,16 +92,17 @@ function hDay(d) { // выполнение всех привычек за ден
   if (d > t) return { s: 0, d: 0, pct: null };
   D.habits.forEach((hb) => {
     if (!hSched(hb, d)) return;
-    const done = hDone(hb, d);
-    if (d === t && !done) return;
-    s++; if (done) dn++;
+    if (hDone(hb, d)) { s++; dn++; return; }
+    if (hLost(hb, d)) { s++; return; }
+    if (d === t) return;
+    s++;
   });
   return { s: s, d: dn, pct: s ? Math.round((dn / s) * 100) : null };
 }
 function habitsToday() { // для главной
   const t = today();
   const sch = D.habits.filter((hb) => hStatus(hb) === "active" && hSched(hb, t));
-  return { total: sch.length, done: sch.filter((hb) => hDone(hb, t)).length };
+  return { total: sch.length, done: sch.filter((hb) => hDone(hb, t)).length, lost: sch.filter((hb) => hLost(hb, t)).length };
 }
 
 // ---------- Мелочи интерфейса ----------
@@ -123,9 +133,13 @@ const durText = (hb) => (hb.u === "perm" ? "Постоянная" : hb.n + " " +
 function weekStrip(hb) {
   const t = today(), box = h("div", "hweek");
   for (let i = 6; i >= 0; i--) {
-    const d = hAdd(t, -i), sch = hSched(hb, d), done = hDone(hb, d), cell = h("div", "hd");
-    const dot = h("div", "hdot" + (done ? " on" : sch ? (d === t ? " today" : " miss") : " off"), done ? "✓" : "");
-    if (sch) dot.onclick = () => { hToggle(hb, d); haptic(); renderHabits(); };
+    const d = hAdd(t, -i), sch = hSched(hb, d), st = hState(hb, d), cell = h("div", "hd");
+    const cls = st === "done" ? " on" : st === "lost" ? " lost" : sch ? (d === t ? " today" : " miss") : " off";
+    const dot = h("div", "hdot" + cls, st === "done" ? "✓" : st === "lost" ? "✕" : "");
+    if (sch) dot.onclick = () => {
+      hSet(hb, d, { "": "done", done: "lost", lost: "" }[hState(hb, d)]);
+      haptic(); renderHabits();
+    };
     cell.append(dot, h("div", "hl", H_WD[hWd(d)]));
     box.append(cell);
   }
@@ -145,14 +159,32 @@ function habitCard(hb, big) {
   const dn = daysBetween(hb.start, t) + 1;
   bits.push(hb.end ? "день " + dn + " из " + (daysBetween(hb.start, hb.end) + 1) : "день " + dn);
   if (st.pct !== null) bits.push(st.pct + "%");
+  if (st.l) bits.push("проиграно " + st.l);
   mid.append(h("div", "hint", bits.join(" · ")));
   top.append(h("div", "hicon", hb.icon), mid);
+  card.append(top);
+
   if (big && hSched(hb, t)) {
-    const on = hDone(hb, t), btn = h("button", "hcheck" + (on ? " on" : ""), on ? "✓" : "");
-    btn.onclick = () => { hToggle(hb, t); haptic("medium"); renderHabits(); };
-    top.append(btn);
+    const cur = hState(hb, t), act = h("div", "hact");
+    const ok = h("button", "hok" + (cur === "done" ? " on" : ""), "✓ Выполнил");
+    const bad = h("button", "hbad" + (cur === "lost" ? " on" : ""), "✗ Проиграл");
+    ok.onclick = () => {
+      hSet(hb, t, hState(hb, t) === "done" ? "" : "done");
+      haptic("medium"); renderHabits();
+    };
+    bad.onclick = () => {
+      const prev = hState(hb, t), next = prev === "lost" ? "" : "lost";
+      hSet(hb, t, next);
+      if (next === "lost") {
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("warning");
+        hToast("Отмечено: проиграл. Завтра новый день 💪", () => { hSet(hb, t, prev); renderHabits(); });
+      } else haptic();
+      renderHabits();
+    };
+    act.append(ok, bad);
+    card.append(act);
   }
-  card.append(top, weekStrip(hb));
+  card.append(weekStrip(hb));
   return card;
 }
 
@@ -174,7 +206,8 @@ function habitDetail(hb) {
   card.append(h("div", "hint", "Длительность: " + durText(hb) + " · " + fmtDate(hb.start) + " → " + (hb.end ? fmtDate(hb.end) : "без конца")));
 
   const g = h("div", "grid2"); g.style.marginTop = "10px";
-  g.innerHTML = [["Выполнение", st.pct === null ? "—" : st.pct + "%"], ["Серия сейчас", hStreak(hb)], ["Лучшая серия", hBest(hb)], ["Отмечено раз", st.d]]
+  g.innerHTML = [["Выполнение", st.pct === null ? "—" : st.pct + "%"], ["Серия сейчас", hStreak(hb)], ["Лучшая серия", hBest(hb)],
+    ["Выполнено раз", st.d], ["Проиграно", st.l], ["Всего по плану", st.s]]
     .map((x) => '<div class="card stat" style="background:var(--tg-theme-bg-color,#fff)"><span class="hint">' + x[0] + "</span><b>" + x[1] + "</b></div>").join("");
   card.append(g);
 
@@ -205,11 +238,11 @@ function viewToday(box) {
   const t = today();
   const act = D.habits.filter((hb) => hStatus(hb) === "active");
   const sch = act.filter((hb) => hSched(hb, t)), rest = act.filter((hb) => !hSched(hb, t));
-  const dn = sch.filter((hb) => hDone(hb, t)).length;
+  const dn = sch.filter((hb) => hDone(hb, t)).length, ls = sch.filter((hb) => hLost(hb, t)).length;
   const dt = new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
   const head = h("div", "card");
   head.append(h("b", null, dt.charAt(0).toUpperCase() + dt.slice(1)),
-    h("div", "hint", sch.length ? "Выполнено " + dn + " из " + sch.length : "На сегодня привычек по расписанию нет"));
+    h("div", "hint", sch.length ? "Выполнено " + dn + " из " + sch.length + (ls ? " · проиграно " + ls : "") : "На сегодня привычек по расписанию нет"));
   if (sch.length) head.append(hBar(Math.round((dn / sch.length) * 100), "#34c759"));
   if (sch.length && dn === sch.length) head.append(h("div", null, "🎉 Все привычки на сегодня выполнены!"));
   box.append(head);
@@ -246,8 +279,8 @@ function viewReport(box) {
   if (!started.length) { box.append(h("div", "empty", "Отчёт появится, когда начнётся хотя бы одна привычка.")); return; }
 
   const from = hAdd(t, -(hRange - 1));
-  let S = 0, Dn = 0;
-  const rows = started.map((hb) => { const st = hStats(hb, from, t); S += st.s; Dn += st.d; return { hb: hb, st: st }; });
+  let S = 0, Dn = 0, L = 0;
+  const rows = started.map((hb) => { const st = hStats(hb, from, t); S += st.s; Dn += st.d; L += st.l; return { hb: hb, st: st }; });
   const pct = S ? Math.round((Dn / S) * 100) : null;
   const verdict = pct === null ? "Пока мало данных."
     : pct >= 80 ? "Отличный результат! Так держать 💪"
@@ -257,7 +290,7 @@ function viewReport(box) {
 
   const top = h("div", "grid2");
   top.innerHTML = [["Выполнение", pct === null ? "—" : pct + "%"], ["Отметок", Dn + " из " + S],
-    ["Лучшая серия сейчас", Math.max(0, ...started.map((hb) => hStreak(hb))) + " дн."], ["Активных", D.habits.filter((hb) => hStatus(hb) === "active").length]]
+    ["Лучшая серия сейчас", Math.max(0, ...started.map((hb) => hStreak(hb))) + " дн."], ["Проиграно", L]]
     .map((x) => '<div class="card stat"><span class="hint">' + x[0] + "</span><b>" + x[1] + "</b></div>").join("");
   box.append(top);
   const vd = h("div", "card", verdict); box.append(vd);
@@ -320,7 +353,7 @@ function viewReport(box) {
     l.append(h("span", null, x.hb.icon + " " + x.hb.name), h("b", null, x.st.pct + "%"));
     const stk = hStreak(x.hb);
     r.append(l, hBar(x.st.pct, pctColor(x.st.pct)),
-      h("div", "hint", "выполнено " + x.st.d + " из " + x.st.s + (stk ? " · 🔥 " + stk : "") + (x.st.pct < 50 ? " · требует внимания" : "")));
+      h("div", "hint", "выполнено " + x.st.d + " из " + x.st.s + (x.st.l ? " · проиграно " + x.st.l : "") + (stk ? " · 🔥 " + stk : "") + (x.st.pct < 50 ? " · требует внимания" : "")));
     pc.append(r);
   });
   box.append(pc);
@@ -419,7 +452,7 @@ function renderForm() {
     const nm = hf.name.trim();
     if (!nm) { msg.textContent = "Введите название привычки."; return; }
     if (!hf.days.length) { msg.textContent = "Выберите хотя бы один день недели."; return; }
-    const hb = hEditId ? D.habits.find((x) => x.id === hEditId) : { id: Date.now(), log: {} };
+    const hb = hEditId ? D.habits.find((x) => x.id === hEditId) : { id: Date.now(), log: {}, lost: {} };
     hb.name = nm; hb.icon = hf.icon; hb.color = hf.color; hb.days = hf.days.slice(); hb.u = hf.u;
     hb.n = hf.u === "perm" ? 0 : hf.n; hb.start = hf.start; hb.end = endFor(hf.start, hf.u, hf.n);
     if (!hEditId) D.habits.push(hb);
