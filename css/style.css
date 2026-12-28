@@ -129,3 +129,12 @@ input[type=date]::-webkit-datetime-edit, input[type=time]::-webkit-datetime-edit
 .hbad { border: 2px solid #ff3b30; color: #ff3b30; }
 .hbad.on { background: #ff3b30; color: #fff; }
 .hdot.lost { background: #ff3b30; border-color: #ff3b30; }
+
+
+/* ===== Mission ===== */
+textarea { width: 100%; font-size: 16px; padding: 12px; border-radius: 10px; outline: none; min-width: 0; resize: vertical;
+           min-height: 120px; font-family: inherit; line-height: 1.45;
+           border: 1px solid var(--tg-theme-hint-color, #ccc); background: var(--tg-theme-bg-color, #fff);
+           color: var(--tg-theme-text-color, #000); }
+.mver { font-size: 12px; color: var(--tg-theme-hint-color, #888); margin: 4px 0 10px; }
+.mdirty { color: #ff9500; font-size: 13px; min-height: 18px; margin: 6px 0; }
