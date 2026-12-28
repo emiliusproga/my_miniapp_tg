@@ -57,10 +57,9 @@ function renderHome() {
   });
 
   s += sec(() => {
-    const lastS = Object.keys(D.sleeps).sort().pop(), w7 = avgFor(7);
-    return '<div class="card link" data-go="pSleep"><b>😴 Сон</b><div>' +
-      (lastS ? "Последняя запись: " + fmtDur(D.sleeps[lastS].min) + " (" + fmtShort(lastS) + ")" : "Записей пока нет") + "</div>" +
-      (w7.avg !== null ? '<div class="hint">В среднем за неделю: ' + fmtDur(w7.avg) + "</div>" : "") + "</div>";
+    const m = missionSummary();
+    return '<div class="card link" data-go="pMission"><b>🚀 Mission</b><div class="hint" style="margin-top:4px">' + esc(m.text) + "</div>" +
+      (m.ver ? '<div class="hint">Версия ' + esc(m.ver) + " · " + fmtDate(m.vd) + "</div>" : "") + "</div>";
   });
 
   s += sec(() => {
