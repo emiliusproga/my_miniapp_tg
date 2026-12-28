@@ -3,7 +3,7 @@
 // Запись: { date: "mission-3", sec, seq, ver, vd, text }.
 const M_YEAR = 2027;
 const M_SECTIONS = [
-  { id: "mission", title: "Mission", icon: "🧭" },
+  { id: "mission", title: "Mission", icon: "🚀" },
   { id: "vision", title: "Vision", icon: "🔭" },
   { id: "beliefs", title: "Убеждения", icon: "🔥" },
   { id: "values", title: "Ценности", icon: "💎" },
