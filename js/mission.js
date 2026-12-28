@@ -1,5 +1,5 @@
 // ===== mission.js: Mission, Vision, Убеждения, Ценности, Цели на 2027 =====
-// Хранение: каждая сохранённая версия текста = отдельная запись m_<раздел>-<номер>.
+// Хранение текстов: каждая сохранённая версия = отдельная запись m_<раздел>-<номер>.
 // Запись: { date: "mission-3", sec, seq, ver, vd, text }.
 const M_YEAR = 2027;
 const M_SECTIONS = [
@@ -48,8 +48,10 @@ const M_GOALS = [
 ];
 
 let mDrafts = lsGet("mission_drafts", {});
-const mOpen = new Set(["mission", "vision", "beliefs", "values", "goals"]);
+const mOpen = new Set(["mission", "vision", "beliefs", "values", "goals"]); // развёрнутые блоки
+const mEdit = new Set();                                                    // блоки в режиме редактирования
 const mMonthOpen = new Set([1]);
+const mLocked = () => M_YEAR < new Date().getFullYear(); // цели прошедших лет не редактируются
 
 // ---------- Данные ----------
 const mVersions = (sec) => Object.values(D.mission).filter((r) => r.sec === sec).sort((a, b) => b.seq - a.seq);
@@ -73,20 +75,58 @@ function mBar(p) {
   fg.style.width = Math.min(100, p) + "%"; bg.append(fg);
   return bg;
 }
+function mQuickAdd(ph, cb) {
+  const inp = h("input"); inp.type = "text"; inp.placeholder = ph; inp.maxLength = 100;
+  const b = h("button", null, "+");
+  const go = () => { const v = inp.value.trim(); if (v) cb(v); };
+  b.onclick = go; inp.onkeydown = (e) => { if (e.key === "Enter") go(); };
+  const r = h("div", "add"); r.append(inp, b);
+  return r;
+}
+
+// Заголовок блока: название (сворачивает) + карандаш (редактирует)
+function mHead(id, title, icon, canEdit) {
+  const wrap = h("div"); wrap.style.cssText = "display:flex;align-items:center;gap:8px";
+  const t = h("div", "t", (mOpen.has(id) ? "▾ " : "▸ ") + icon + " " + title);
+  t.style.cssText = "font-weight:700;font-size:18px;cursor:pointer";
+  t.onclick = () => { if (mOpen.has(id)) mOpen.delete(id); else mOpen.add(id); renderMission(); };
+  wrap.append(t);
+  if (canEdit) {
+    const pen = h("button", "mini", "✏️");
+    pen.style.cssText = "font-size:20px;padding:4px 8px" + (mEdit.has(id) ? ";background:rgba(255,149,0,.25);border-radius:8px" : "");
+    pen.onclick = () => {
+      if (mEdit.has(id)) mEdit.delete(id); else { mEdit.add(id); mOpen.add(id); }
+      haptic(); renderMission();
+    };
+    wrap.append(pen);
+  }
+  return wrap;
+}
 
 // ---------- Текстовые блоки (Mission, Vision, Убеждения, Ценности) ----------
 function textSection(s) {
   const vers = mVersions(s.id), cur = vers[0] || null;
   const saved = cur ? cur.text : M_DEFAULT[s.id];
   const dr = mDrafts[s.id] || {};
+  const editing = mEdit.has(s.id);
 
-  const d = h("details", "card");
-  d.open = mOpen.has(s.id);
-  d.addEventListener("toggle", () => { if (d.open) mOpen.add(s.id); else mOpen.delete(s.id); });
-  const sm = h("summary", null, s.icon + " " + s.title);
-  sm.style.cssText = "cursor:pointer;font-weight:700;font-size:18px";
-  d.append(sm, h("div", "mver", cur ? "Версия " + cur.ver + " · " + fmtDate(cur.vd) : "Исходный текст · версия ещё не указана"));
+  const card = h("div", "card");
+  card.append(mHead(s.id, s.title, s.icon, true));
+  if (!mOpen.has(s.id)) return card;
+  card.append(h("div", "mver", cur ? "Версия " + cur.ver + " · " + fmtDate(cur.vd) : "Исходный текст · версия ещё не указана"));
 
+  // режим просмотра
+  if (!editing) {
+    card.append(h("div", "mtext", saved));
+    if (dr.text != null && dr.text.trim() !== saved.trim()) {
+      const n = h("div", "mdirty", "● Есть несохранённый черновик: нажмите ✏️, чтобы продолжить");
+      n.style.marginTop = "10px";
+      card.append(n);
+    }
+    return card;
+  }
+
+  // режим редактирования
   const ta = h("textarea");
   ta.maxLength = 3200;
   ta.value = dr.text != null ? dr.text : saved;
@@ -94,7 +134,7 @@ function textSection(s) {
   const upd = () => { note.textContent = ta.value !== saved ? "● Есть несохранённые изменения" : ""; };
   const fit = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 640) + "px"; };
   ta.oninput = () => { setDraft(s.id, { text: ta.value }); upd(); fit(); };
-  d.append(ta, note);
+  card.append(ta, note);
 
   const ver = h("input"); ver.type = "text"; ver.maxLength = 12; ver.placeholder = "Например, " + nextVerHint(cur); ver.value = dr.ver || "";
   ver.oninput = () => setDraft(s.id, { ver: ver.value });
@@ -104,7 +144,7 @@ function textSection(s) {
   f1.append(h("label", null, "Номер версии"), ver);
   f2.append(h("label", null, "Дата"), dt);
   const row = h("div", "row"); row.append(f1, f2);
-  d.append(row);
+  card.append(row);
 
   const msg = h("p", "warn"); msg.style.margin = "8px 0 0";
   const save = h("button", "full", "Сохранить версию"); save.style.marginTop = "12px";
@@ -120,15 +160,15 @@ function textSection(s) {
     const rec = { date: s.id + "-" + seq, sec: s.id, seq: seq, ver: v, vd: vd, text: text };
     if (JSON.stringify(rec).length > 3900) { msg.textContent = "Слишком длинный текст: сократите его."; return; }
     D.mission[rec.date] = rec; put("mission", rec);
-    clearDraft(s.id); haptic("medium"); renderMission();
+    clearDraft(s.id); mEdit.delete(s.id); haptic("medium"); renderMission();
   };
-  reset.onclick = () => { clearDraft(s.id); haptic(); renderMission(); };
-  d.append(save, reset, msg);
+  reset.onclick = () => { clearDraft(s.id); mEdit.delete(s.id); haptic(); renderMission(); };
+  card.append(save, reset, msg);
 
-  // история версий
-  const hist = h("details"); hist.style.marginTop = "14px";
+  // история версий (видна только в режиме редактирования)
+  const hist = h("details"); hist.open = true; hist.style.marginTop = "14px";
   hist.append(h("summary", null, "История версий (" + vers.length + ")"));
-  hist.firstChild.style.cssText = "cursor:pointer;font-size:14px";
+  hist.firstChild.style.cssText = "cursor:pointer;font-size:14px;font-weight:600";
   const items = vers.map((r) => ({ title: "Версия " + r.ver + " · " + fmtDate(r.vd), text: r.text }));
   if (vers.length) items.push({ title: "Исходный текст", text: M_DEFAULT[s.id] });
   if (!items.length) hist.append(h("div", "hint", "Сохранённых версий пока нет."));
@@ -140,13 +180,18 @@ function textSection(s) {
     b.onclick = () => { setDraft(s.id, { text: it.text }); haptic(); renderMission(); };
     r.append(t, b); hist.append(r);
   });
-  d.append(hist);
+  card.append(hist);
 
   requestAnimationFrame(() => { fit(); upd(); });
-  return d;
+  return card;
 }
 
 // ---------- Блок «Цели» ----------
+function addTrackerGoal(kind, title, extra) {
+  const g = Object.assign({ id: Date.now() + Math.floor(Math.random() * 1000), title: title, kind: kind, year: M_YEAR,
+    deadline: "", subs: [], pct: 0, parent: "" }, extra);
+  D.goals.push(g); put("goals", g); haptic("medium"); renderMission();
+}
 function seedGoals() {
   M_GOALS.forEach((t, i) => {
     const g = { id: Date.now() + i, title: t, kind: "year", year: M_YEAR, deadline: M_YEAR + "-12-31", subs: [], pct: 0, parent: "" };
@@ -154,35 +199,54 @@ function seedGoals() {
   });
   haptic("medium"); renderMission();
 }
+function goalEditRow(g) {
+  const r = h("div"); r.style.cssText = "display:flex;align-items:center;gap:8px;margin-top:10px";
+  const inp = h("input"); inp.type = "text"; inp.maxLength = 100; inp.value = g.title;
+  inp.onchange = () => {
+    const v = inp.value.trim();
+    if (!v) { inp.value = g.title; return; }
+    g.title = v; put("goals", g); haptic();
+  };
+  const del = h("button", "del", "✕");
+  del.onclick = () => confirmDel(() => {
+    if (g.kind === "year") D.goals.filter((c) => c.kind === "month" && c.parent === g.id).forEach((c) => { c.parent = ""; put("goals", c); });
+    D.goals = D.goals.filter((x) => x.id !== g.id);
+    drop("goals", g.id); haptic("medium"); renderMission();
+  });
+  r.append(inp, del);
+  return r;
+}
+
 function goalsSection() {
   const P = typeof progress === "function" ? progress : (g) => g.pct || 0;
-  const d = h("details", "card");
-  d.open = mOpen.has("goals");
-  d.addEventListener("toggle", () => { if (d.open) mOpen.add("goals"); else mOpen.delete("goals"); });
-  const sm = h("summary", null, "🎯 Цели на " + M_YEAR + " год");
-  sm.style.cssText = "cursor:pointer;font-weight:700;font-size:18px";
-  d.append(sm);
+  const editing = mEdit.has("goals") && !mLocked();
+  const card = h("div", "card");
+  card.append(mHead("goals", "Цели на " + M_YEAR + " год", "🎯", !mLocked()));
+  if (!mOpen.has("goals")) return card;
+  if (editing) card.append(h("div", "mver", "Режим редактирования: правки сохраняются сразу. Название меняется при выходе из поля."));
 
   const ys = D.goals.filter((g) => g.kind === "year" && g.year === M_YEAR);
   if (ys.length) {
     const avg = Math.round(ys.reduce((a, g) => a + P(g), 0) / ys.length);
-    d.append(h("div", "mver", "Общий прогресс: " + avg + "% · целей: " + ys.length), mBar(avg));
+    card.append(h("div", "mver", "Общий прогресс: " + avg + "% · целей: " + ys.length), mBar(avg));
     ys.forEach((g, i) => {
+      if (editing) { card.append(goalEditRow(g)); return; }
       const r = h("div"); r.style.marginTop = "12px";
       r.append(h("div", null, (i + 1) + ". " + g.title), h("div", "hint", P(g) + "%"), mBar(P(g)));
-      d.append(r);
+      card.append(r);
     });
   } else {
-    d.append(h("div", "mver", "Ваш список целей (пока не добавлен в трекер):"));
-    M_GOALS.forEach((t, i) => { const r = h("div", null, (i + 1) + ". " + t); r.style.marginTop = "8px"; d.append(r); });
+    card.append(h("div", "mver", "Ваш список целей (пока не добавлен в трекер):"));
+    M_GOALS.forEach((t, i) => { const r = h("div", null, (i + 1) + ". " + t); r.style.marginTop = "8px"; card.append(r); });
     const b = h("button", "full", "Добавить эти цели в трекер"); b.style.marginTop = "14px";
     b.onclick = seedGoals;
-    d.append(b, h("div", "hint", "Они появятся во вкладке «Цели» как годовые цели 2027: с процентом выполнения, шагами и привязкой месячных целей."));
-    d.lastChild.style.marginTop = "6px";
+    card.append(b, h("div", "hint", "Они появятся во вкладке «Цели» как годовые цели 2027: с процентом выполнения, шагами и привязкой месячных целей."));
+    card.lastChild.style.marginTop = "6px";
   }
+  if (editing) card.append(mQuickAdd("Новая цель на " + M_YEAR + " год...", (v) => addTrackerGoal("year", v, { deadline: M_YEAR + "-12-31" })));
 
   const mt = h("b", null, "По месяцам"); mt.style.cssText = "display:block;margin:18px 0 8px";
-  d.append(mt);
+  card.append(mt);
   for (let m = 1; m <= 12; m++) {
     const gs = D.goals.filter((g) => g.kind === "month" && g.year === M_YEAR && g.month === m);
     const md = h("details"); md.style.cssText = "background:var(--tg-theme-bg-color,#fff);border-radius:10px;padding:10px 12px;margin-bottom:8px";
@@ -191,13 +255,16 @@ function goalsSection() {
     const avg = gs.length ? Math.round(gs.reduce((a, g) => a + P(g), 0) / gs.length) : 0;
     md.append(h("summary", null, MONTHS[m - 1] + " " + M_YEAR + " · " + (gs.length ? avg + "% (целей: " + gs.length + ")" : "нет целей")));
     md.firstChild.style.cssText = "cursor:pointer;font-weight:600";
-    if (!gs.length) md.append(h("div", "hint", "На этот месяц целей пока нет. Добавьте их во вкладке «Цели»."));
+    if (!gs.length && !editing) md.append(h("div", "hint", "На этот месяц целей пока нет. Нажмите ✏️ у блока, чтобы добавить."));
     gs.forEach((g) => {
+      if (editing) { md.append(goalEditRow(g)); return; }
       const r = h("div"); r.style.marginTop = "10px";
       r.append(h("div", null, g.title), h("div", "hint", P(g) + "%"), mBar(P(g)));
       md.append(r);
     });
-    d.append(md);
+    if (editing) md.append(mQuickAdd("Цель на " + MONTHS[m - 1].toLowerCase() + "...", (v) =>
+      addTrackerGoal("month", v, { month: m, deadline: dateStr(new Date(M_YEAR, m, 0)) })));
+    card.append(md);
   }
 
   const go = h("button", "secondary full", "Открыть вкладку «Цели» (" + M_YEAR + ")"); go.style.marginTop = "6px";
@@ -206,8 +273,8 @@ function goalsSection() {
     showPage("pGoals");
     if ($("gvMonths")) $("gvMonths").click();
   };
-  d.append(go);
-  return d;
+  card.append(go);
+  return card;
 }
 
 // ---------- Отрисовка ----------
